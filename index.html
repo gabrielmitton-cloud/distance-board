@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Distance Board</title>
+
+<!-- iOS Home Screen App Metadata -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Distance Board">
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3588/3588614.png">
+<link rel="manifest" href="manifest.json">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E6E4F0;
+  --card:#F7F6FB;
+  --ink:#191A2E;
+  --flare:#EF3E5B;
+  --signal:#2D46E8;
+  --over:#6B2FA8;
+  --sun:#FFC94A;
+  --rule:2px solid var(--ink);
+  --display:"Big Shoulders Display","Haettenschweiler","Arial Narrow",sans-serif;
+  --body:"Space Grotesk","Helvetica Neue",Arial,sans-serif;
+  --mono:"Space Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--body);font-size:16px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:2;
+  background-image:radial-gradient(var(--ink) .5px,transparent .6px);
+  background-size:4px 4px;opacity:.08;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+a{color:var(--signal)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+/* ---------- masthead ---------- */
+.mast{position:relative;padding:52px 0 26px;overflow:hidden}
+.blobs{position:absolute;top:-70px;right:-40px;width:340px;height:250px;pointer-events:none;opacity:.9}
+.blobs span{position:absolute;width:200px;height:200px;border-radius:50%;mix-blend-mode:multiply}
+.blobs .b1{background:var(--flare);left:0;top:20px}
+.blobs .b2{background:var(--signal);left:96px;top:0}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;margin:0 0 10px}
+.title{position:relative;display:inline-block;margin:0;line-height:.82}
+.title span{
+  display:block;font-family:var(--display);font-weight:800;
+  font-size:clamp(58px,13vw,148px);letter-spacing:-.01em;text-transform:uppercase;
+}
+.title .l1{color:var(--ink)}
+.title .l2{position:absolute;inset:0;color:var(--flare);mix-blend-mode:multiply;transform:translate(4px,3px)}
+.title .l3{position:absolute;inset:0;color:var(--signal);mix-blend-mode:multiply;transform:translate(-3px,-2px)}
+.deck{max-width:52ch;margin:20px 0 0;font-size:17px}
+.deck b{font-weight:700;background:var(--sun);padding:0 4px}
+
+/* ---------- control bar ---------- */
+.console{border-top:var(--rule);border-bottom:var(--rule);margin-top:34px;padding:22px 0 20px;position:relative;z-index:3}
+.console h2{font-family:var(--display);font-weight:700;font-size:30px;text-transform:uppercase;margin:0 0 14px;letter-spacing:.01em}
+.dial{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.dial button{
+  font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  background:transparent;color:var(--ink);border:var(--rule);padding:12px 16px;cursor:pointer;
+  display:flex;align-items:center;gap:9px;transition:transform .12s ease,background .12s ease,color .12s ease;
+}
+.dial button .dot{width:13px;height:13px;border:2px solid var(--ink);display:block}
+.dial button[data-t="5"] .dot{background:var(--flare)}
+.dial button[data-t="30"] .dot{background:var(--over)}
+.dial button[data-t="evening"] .dot{background:var(--signal)}
+.dial button[data-t="async"] .dot{background:var(--paper)}
+.dial button[data-t="all"] .dot{background:linear-gradient(135deg,var(--flare) 50%,var(--signal) 50%)}
+.dial button:hover{transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink)}
+.dial button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.dial button[aria-pressed="true"] .dot{border-color:var(--paper)}
+
+.row2{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips button{
+  font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  background:transparent;border:1.5px solid var(--ink);padding:6px 11px;cursor:pointer;color:var(--ink);
+}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.tools{display:flex;gap:8px;align-items:center}
+.tools input{
+  font-family:var(--mono);font-size:12px;padding:9px 11px;border:var(--rule);background:var(--card);
+  color:var(--ink);width:190px;
+}
+.tools input::placeholder{color:#7c7a90}
+.lucky{
+  font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  border:var(--rule);background:var(--sun);color:var(--ink);padding:10px 14px;cursor:pointer;
+}
+.lucky:hover{transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink)}
+.count{font-family:var(--mono);font-size:12px;letter-spacing:.06em;margin:16px 0 0;text-transform:uppercase}
+
+/* ---------- grid ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:16px;padding:24px 0 60px;position:relative;z-index:1}
+.card{
+  background:var(--card);border:var(--rule);padding:0;text-align:left;cursor:pointer;color:var(--ink);
+  font:inherit;display:flex;flex-direction:column;transition:transform .14s ease,box-shadow .14s ease;
+}
+.card:hover,.card:focus-visible{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--ink)}
+.card .bar{height:9px;border-bottom:var(--rule)}
+.card .body{padding:15px 15px 17px;flex:1;display:flex;flex-direction:column;gap:8px}
+.card .kicker{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5d5b74}
+.card h3{font-family:var(--display);font-weight:700;font-size:26px;line-height:.95;margin:0;text-transform:uppercase}
+.card p{margin:0;font-size:14px;line-height:1.45}
+.card .meta{margin-top:auto;padding-top:9px;border-top:1.5px dashed #b9b6cd;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:#5d5b74}
+.flag{
+  align-self:flex-start;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.13em;
+  text-transform:uppercase;background:var(--sun);border:1.5px solid var(--ink);padding:3px 7px;
+}
+.empty{grid-column:1/-1;border:2px dashed var(--ink);padding:36px;text-align:center;font-family:var(--mono);font-size:13px}
+
+/* ---------- generic section ---------- */
+section{position:relative;z-index:1}
+.band{border-top:var(--rule);padding:52px 0}
+.band-h{font-family:var(--display);font-weight:800;font-size:clamp(38px,7vw,72px);line-height:.86;text-transform:uppercase;margin:0 0 6px}
+.band-sub{font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;margin:0 0 30px;color:#5d5b74}
+.cols{display:grid;gap:14px}
+@media(min-width:720px){.cols.c2{grid-template-columns:1fr 1fr}.cols.c3{grid-template-columns:repeat(3,1fr)}}
+
+/* rhythm */
+.beat{border:var(--rule);background:var(--card);padding:16px 17px;display:flex;gap:15px;align-items:flex-start}
+.beat .when{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:4px 8px;white-space:nowrap}
+.beat p{margin:0;font-size:14.5px}
+.beat strong{font-weight:700}
+
+/* traps */
+.trap{border:var(--rule);background:var(--card);padding:15px 16px}
+.trap h4{font-family:var(--display);font-weight:700;font-size:23px;text-transform:uppercase;margin:0 0 5px;color:var(--flare)}
+.trap p{margin:0;font-size:14px}
+.trap .fix{display:block;margin-top:8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.04em}
+.trap .fix b{background:var(--sun);padding:1px 4px}
+
+/* dead */
+.dead{border:var(--rule);background:transparent;padding:14px 16px;display:flex;justify-content:space-between;gap:14px;align-items:baseline;flex-wrap:wrap}
+.dead .n{font-family:var(--display);font-weight:700;font-size:22px;text-transform:uppercase;text-decoration:line-through;text-decoration-thickness:2px}
+.dead .d{font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:#5d5b74}
+
+/* evidence */
+.pull{border:var(--rule);background:var(--card);padding:26px 24px}
+.pull .stat{font-family:var(--display);font-weight:800;font-size:clamp(52px,10vw,96px);line-height:.8;color:var(--signal);margin:0}
+.pull .stat.alt{color:var(--flare)}
+.pull p{margin:12px 0 0;font-size:14.5px}
+.pull cite{display:block;margin-top:11px;font-family:var(--mono);font-size:10.5px;font-style:normal;letter-spacing:.04em;color:#5d5b74}
+
+/* kit */
+.kit{border:var(--rule);background:var(--card);padding:6px 0}
+.kit li{list-style:none;border-bottom:1.5px dashed #b9b6cd;margin:0}
+.kit li:last-child{border-bottom:0}
+.kit label{display:flex;gap:13px;align-items:flex-start;padding:14px 18px;cursor:pointer;font-size:15px}
+.kit input{appearance:none;width:20px;height:20px;border:var(--rule);background:var(--paper);flex:none;margin-top:2px;cursor:pointer}
+.kit input:checked{background:var(--signal);box-shadow:inset 0 0 0 3px var(--card)}
+.kit input:checked ~ span{text-decoration:line-through;color:#7c7a90}
+.kit ul{margin:0;padding:0}
+
+/* dialog */
+dialog{
+  border:3px solid var(--ink);background:var(--card);color:var(--ink);padding:0;max-width:560px;width:calc(100% - 32px);
+  box-shadow:12px 12px 0 var(--ink);
+}
+dialog::backdrop{background:rgba(25,26,46,.55)}
+.dg-bar{height:11px;border-bottom:var(--rule)}
+.dg-in{padding:24px 26px 28px}
+.dg-in .kicker{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5d5b74;margin:0 0 6px}
+.dg-in h3{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,50px);line-height:.88;text-transform:uppercase;margin:0 0 14px}
+.dg-in .lede{font-size:16px;margin:0 0 14px;font-weight:500}
+.dg-in .note{font-size:14.5px;margin:0 0 14px}
+.dg-in .warn{border-left:5px solid var(--flare);padding:9px 0 9px 13px;font-size:14px;margin:0 0 14px;background:rgba(239,62,91,.07)}
+.dg-specs{border-top:var(--rule);margin-top:6px;padding-top:13px;display:grid;gap:7px;font-family:var(--mono);font-size:11.5px;letter-spacing:.03em}
+.dg-specs div{display:flex;gap:9px}
+.dg-specs b{min-width:74px;color:#5d5b74;font-weight:400}
+.dg-close{
+  margin-top:20px;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  border:var(--rule);background:var(--ink);color:var(--paper);padding:11px 18px;cursor:pointer;
+}
+
+footer{border-top:var(--rule);padding:32px 0 60px;font-family:var(--mono);font-size:11.5px;line-height:1.9;color:#5d5b74}
+footer b{color:var(--ink)}
+
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto}
+}
+@media(max-width:600px){
+  .tools{width:100%}
+  .tools input{flex:1;width:auto}
+  .row2{align-items:stretch}
+}
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <div class="wrap">
+    <div class="blobs" aria-hidden="true"><span class="b1"></span><span class="b2"></span></div>
+    <p class="eyebrow">Two places · one thing at a time</p>
+    <h1 class="title">
+      <span class="l1">The Distance Board</span>
+      <span class="l2" aria-hidden="true">The Distance Board</span>
+      <span class="l3" aria-hidden="true">The Distance Board</span>
+    </h1>
+    <p class="deck">Everything worth trying, sorted by the only thing that decides whether it happens: <b>how much time you actually have.</b> Tap a card for the details.</p>
+  </div>
+</header>
+
+<div class="console">
+  <div class="wrap">
+    <h2>Tonight you've got&hellip;</h2>
+    <div class="dial" id="dial" role="group" aria-label="Filter by time available">
+      <button data-t="5" aria-pressed="false"><span class="dot"></span>5–10 minutes</button>
+      <button data-t="30" aria-pressed="false"><span class="dot"></span>About 30 minutes</button>
+      <button data-t="evening" aria-pressed="false"><span class="dot"></span>A free evening</button>
+      <button data-t="async" aria-pressed="false"><span class="dot"></span>No shared time at all</button>
+      <button data-t="all" aria-pressed="true"><span class="dot"></span>Show everything</button>
+    </div>
+    <div class="row2">
+      <div class="chips" id="chips" role="group" aria-label="Filter by kind">
+        <button data-c="all" aria-pressed="true">All kinds</button>
+        <button data-c="watch" aria-pressed="false">Watch together</button>
+        <button data-c="play" aria-pressed="false">Games</button>
+        <button data-c="browser" aria-pressed="false">Browser, no install</button>
+        <button data-c="async" aria-pressed="false">Off-schedule</button>
+        <button data-c="tools" aria-pressed="false">Apps &amp; shared space</button>
+        <button data-c="ritual" aria-pressed="false">Rituals &amp; dates</button>
+      </div>
+      <div class="tools">
+        <input id="q" type="search" placeholder="Search the board" aria-label="Search the board">
+        <button class="lucky" id="lucky">Surprise us</button>
+      </div>
+    </div>
+    <p class="count" id="count"></p>
+  </div>
+</div>
+
+<main>
+  <div class="wrap"><div class="grid" id="grid"></div></div>
+
+  <section class="band" id="rhythm">
+    <div class="wrap">
+      <h2 class="band-h">The rhythm</h2>
+      <p class="band-sub">A shape you can actually keep through a semester</p>
+      <div class="cols c2">
+        <div class="beat"><span class="when">Daily</span><p>One light touch. A goodnight call <strong>or</strong> a voice note, a Locket photo, a shared puzzle. Light is the point — this is the thing that has to survive a bad week.</p></div>
+        <div class="beat"><span class="when">Twice a week</span><p>Body doubling. Leave a call running while you both study or do laundry. Nothing to perform. This scored highest of anything in the research.</p></div>
+        <div class="beat"><span class="when">Weekly</span><p>One real date — a watch party, a co-op session, a cook-off. <strong>Rotate who plans it</strong> so it never becomes one person's job.</p></div>
+        <div class="beat"><span class="when">Always on</span><p>A turn-based game mid-match, a Blend playlist, a story doc. Background threads that don't need either of you to show up.</p></div>
+        <div class="beat"><span class="when">Monthly</span><p>One brand-new thing neither of you has tried. Novelty decay is real and this is the whole defence against it.</p></div>
+        <div class="beat"><span class="when">Every visit</span><p>One in-person ritual you repeat every single time. It gives the countdown something specific to point at.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="kit">
+    <div class="wrap">
+      <h2 class="band-h">Week one kit</h2>
+      <p class="band-sub">Six moves · everything here is free or under fifteen dollars</p>
+      <div class="kit">
+        <ul>
+          <li><label><input type="checkbox"><span>Make a Discord server for just the two of you — this becomes the voice channel, the screen share, and the YouTube co-watch, all free.</span></label></li>
+          <li><label><input type="checkbox"><span>Install Teleparty on both laptops so movie night takes ten seconds to start instead of ten minutes.</span></label></li>
+          <li><label><input type="checkbox"><span>Both install Locket. Lowest effort, highest return of anything on this board.</span></label></li>
+          <li><label><input type="checkbox"><span>Set up one shared calendar — Cupla or TimeTree — before your class schedules collide.</span></label></li>
+          <li><label><input type="checkbox"><span>Start a Stardew farm, or download Sky if you'd rather spend nothing.</span></label></li>
+          <li><label><input type="checkbox"><span>Open one turn-based game on Board Game Arena and just leave it running.</span></label></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="evidence">
+    <div class="wrap">
+      <h2 class="band-h">What the evidence says</h2>
+      <p class="band-sub">Small studies, real findings — treat as patterns, not laws</p>
+      <div class="cols c3">
+        <div class="pull">
+          <p class="stat">18.3%</p>
+          <p>Share of logged play sessions that named <strong>Stardew Valley</strong> — by far the most-mentioned game among real long-distance couples keeping a diary. The cozy co-op is the one that lasts.</p>
+          <cite>Devasia et al., ACM DIS '25 · 13 couples, 71 entries</cite>
+        </div>
+        <div class="pull">
+          <p class="stat alt">92.9%</p>
+          <p>Of those same sessions were valued for plain <strong>awareness</strong> — a sense of presence without doing anything in particular. Being there beat doing something impressive.</p>
+          <cite>Same study · 85.9% of sessions were cooperative</cite>
+        </div>
+        <div class="pull">
+          <p class="stat">Texts &gt; calls</p>
+          <p>Frequent, responsive <strong>texting</strong> predicted higher satisfaction for long-distance couples. Video-call frequency showed no significant link either way. Quantity of face time isn't the lever.</p>
+          <cite>Holtzman et al., J. Social &amp; Personal Relationships, 2021</cite>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="traps">
+    <div class="wrap">
+      <h2 class="band-h">Traps</h2>
+      <p class="band-sub">The six ways this usually goes wrong</p>
+      <div class="cols c2">
+        <div class="trap"><h4>App-hopping</h4><p>A new couples app every week, each abandoned by the next one. The novelty is the product; there's nothing under it.</p><span class="fix"><b>Fix:</b> Locket, one calendar, one connection app. Then stop installing things.</span></div>
+        <div class="trap"><h4>Marathon calls</h4><p>Six-hour calls out of obligation, both of you scrolling. It reads as devotion and feels like a chore.</p><span class="fix"><b>Fix:</b> Swap open-ended talking for a shared activity. Shorter and doing something beats longer and staring.</span></div>
+        <div class="trap"><h4>Silent expectations</h4><p>One of you wants hourly contact, the other finds it exhausting. Neither says so until it's a fight.</p><span class="fix"><b>Fix:</b> Agree the cadence out loud, early, and renegotiate when the semester changes.</span></div>
+        <div class="trap"><h4>One-sided fun</h4><p>An activity only one of you actually enjoys. The research is blunt: satisfaction drops when a partner is merely tolerating it.</p><span class="fix"><b>Fix:</b> Alternate picks. Default to genuine co-op where you both have a job.</span></div>
+        <div class="trap"><h4>Shrinking your own life</h4><p>Pouring everything into the relationship and letting campus friendships thin out. It makes you lonelier, not closer.</p><span class="fix"><b>Fix:</b> Protect your own week. The relationship gets healthier when you both have one.</span></div>
+        <div class="trap"><h4>Novelty decay</h4><p>Even a good ritual goes flat around week six. Nothing is wrong — it's just the ceiling of any one format.</p><span class="fix"><b>Fix:</b> Keep a short menu and rotate it. Add one new thing a month.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="dead">
+    <div class="wrap">
+      <h2 class="band-h">Don't bother</h2>
+      <p class="band-sub">Retired or coasting — plenty of blog posts still recommend these</p>
+      <div class="cols c2">
+        <div class="dead"><span class="n">Disney+ GroupWatch</span><span class="d">Ended 18 Sep 2023 · use Teleparty</span></div>
+        <div class="dead"><span class="n">Prime Video Watch Party</span><span class="d">Ended 2 Apr 2024 · removed with no announcement</span></div>
+        <div class="dead"><span class="n">Official (couples app)</span><span class="d">Shut down 9 May 2025</span></div>
+        <div class="dead"><span class="n">Lasting</span><span class="d">Content is solid, product is coasting · no iOS update since Feb 2025</span></div>
+        <div class="dead"><span class="n">GeoGuessr, free unlimited</span><span class="d">Ended 1 Feb 2024 · the Steam edition is the loophole</span></div>
+        <div class="dead"><span class="n">Spyfall, with two people</span><span class="d">Social deduction needs 3+ · save it for when friends join</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="signals">
+    <div class="wrap">
+      <h2 class="band-h">Change the plan when&hellip;</h2>
+      <p class="band-sub">Four signals worth watching for</p>
+      <div class="cols c2">
+        <div class="beat"><span class="when">Signal</span><p>Either of you starts <strong>dreading</strong> a scheduled call. That's over-scheduling, not a problem with the relationship. Cut the frequency or move it to voice notes.</p></div>
+        <div class="beat"><span class="when">Signal</span><p>An activity is <strong>consistently fun for only one of you</strong>. Drop it without ceremony. Nobody wins a war of politeness.</p></div>
+        <div class="beat"><span class="when">Signal</span><p>You've installed <strong>three or more couples apps</strong> in a month. Consolidate down to two and delete the rest.</p></div>
+        <div class="beat"><span class="when">Signal</span><p>You're on six-hour calls and feel <strong>less</strong> connected. It's a presence problem, not a time problem — go do something together instead.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <b>Sources:</b> Devasia, Rodriguez, Tuttle &amp; Kientz, "Partnership through Play," ACM DIS '25 (arXiv:2505.09509) · Holtzman, Kushlev, Wozny &amp; Godard, <i>J. Social &amp; Personal Relationships</i> 38(12), 2021 · Abel, Machin &amp; Brownlow, <i>New Media &amp; Society</i>, 2021 · Jackbox Games two-player guide · platform store listings, Aug 2026.<br>
+    <b>Fine print:</b> Prices are US and move constantly — check the store page in your own region before buying. Cross-play support changes; confirm it before two people buy on different platforms.
+  </div>
+</footer>
+
+<dialog id="dg">
+  <div class="dg-bar" id="dgBar"></div>
+  <div class="dg-in">
+    <p class="kicker" id="dgKick"></p>
+    <h3 id="dgName"></h3>
+    <p class="lede" id="dgLede"></p>
+    <p class="note" id="dgNote"></p>
+    <p class="warn" id="dgWarn"></p>
+    <div class="dg-specs">
+      <div><b>Costs</b><span id="dgCost"></span></div>
+      <div><b>Runs on</b><span id="dgPlat"></span></div>
+      <div><b>Needs</b><span id="dgTime"></span></div>
+    </div>
+    <button class="dg-close" id="dgClose">Close</button>
+  </div>
+</dialog>
+
+<script>
+const INK={5:"#EF3E5B",30:"#6B2FA8",evening:"#2D46E8",async:"#191A2E"};
+const KIND={watch:"Watch together",play:"Game",browser:"Browser",async:"Off-schedule",tools:"App",ritual:"Ritual"};
+const TIMEL={5:"5–10 minutes",30:"About 30 minutes",evening:"A free evening",async:"No shared time needed"};
+
+const CARDS=[
+{n:"Teleparty",c:"watch",t:"evening",flag:"Workhorse",cost:"Free · Premium about $4–7/mo",plat:"Desktop Chrome, Edge, Opera",
+ s:"The widest streaming support of anything still running.",
+ l:"Syncs Netflix, Disney+, Hulu, Max and Prime across two browsers with a chat sidebar. It is still the default for a reason.",
+ note:"You each need your own subscription to whatever you're watching. Premium adds screen sharing for Sling, Fubo and ESPN+, plus some mobile access.",
+ warn:"Desktop-first. There's an Android app; iOS needs Premium. Don't plan a phone-only movie night around it."},
+{n:"Discord",c:"watch",t:"evening",flag:"Free",cost:"Free",plat:"Desktop and mobile",
+ s:"Voice channel, screen share and YouTube co-watch in one place.",
+ l:"The Watch Together activity syncs YouTube natively. For anything else, screen share a voice channel with the Sound toggle on.",
+ note:"Make one private server for the two of you and it quietly becomes your default hangout — you can leave it open while doing nothing in particular.",warn:""},
+{n:"Apple SharePlay",c:"watch",t:"evening",flag:"",cost:"Free",plat:"Apple devices only",
+ s:"Built into FaceTime. Nothing to install, audio already handled.",
+ l:"Syncs supported apps — Disney+, Apple TV+, Hulu, Max and others — while the FaceTime call carries your voices.",
+ note:"By far the least friction if you're both on iPhones.",
+ warn:"Only works Apple-to-Apple, and only in apps that support it."},
+{n:"Scener",c:"watch",t:"evening",flag:"",cost:"Free · Premium for video chat",plat:"Chrome desktop, iOS",
+ s:"Puts your faces alongside the stream instead of a chat box.",
+ l:"A theatre-style co-watch where you can see each other react in real time.",
+ note:"Audio and video chat sit behind Premium per its own FAQ. The free tier is closer to Teleparty.",warn:""},
+{n:"Kosmi",c:"watch",t:"evening",flag:"",cost:"Free",plat:"Browser and mobile",
+ s:"Shared browser, screen share, local files and voice chat in one tab.",
+ l:"The most flexible free option — it'll play a video file off your hard drive as easily as a website.",
+ note:"Also has retro games built in, which makes it a decent backup plan when the movie idea falls through.",
+ warn:"The interface is chaotic and streams can lag. Great fallback, mediocre default."},
+{n:"Watch2Gether",c:"watch",t:30,flag:"",cost:"Free",plat:"Browser, no extension",
+ s:"No install at all. Best for YouTube rabbit holes.",
+ l:"Paste a link, share the room, done. Works in a mobile browser too.",
+ note:"The right pick for a spontaneous twenty minutes of videos rather than a planned film.",warn:""},
+{n:"SyncUp",c:"watch",t:30,flag:"",cost:"Free",plat:"Browser, iOS, Android",
+ s:"No signup, no extension, and real phone apps.",
+ l:"Handles YouTube, Twitch, Kick and plain HTML5 video, staying within about 200ms of sync.",
+ note:"The best mobile-first option if neither of you wants to open a laptop.",warn:""},
+{n:"Rave",c:"watch",t:"evening",flag:"",cost:"Free",plat:"iOS, Android, TV",
+ s:"Built for phones and tablets rather than laptops.",
+ l:"Native apps across mobile and TV, which is exactly where Teleparty is weakest.",
+ note:"Good if your watching happens in bed rather than at a desk.",warn:""},
+{n:"Hulu Watch Party",c:"watch",t:"evening",flag:"",cost:"Included, ad-free tier",plat:"Hulu, US",
+ s:"The last native watch party left among the big streamers.",
+ l:"No extension, no third-party tool — it's built straight into Hulu.",
+ note:"",warn:"Everyone watching needs the ad-free tier. That's the catch."},
+{n:"Syncplay",c:"watch",t:"evening",flag:"",cost:"Free, open source",plat:"Desktop media players",
+ s:"For files you already own rather than anything streaming.",
+ l:"Syncs playback of local video across desktop players, so you can watch something that isn't on any service.",
+ note:"Jellyfin SyncPlay and Plex Watch Together do the same job if one of you runs a media server.",warn:""},
+
+{n:"It Takes Two",c:"play",t:"evening",flag:"Top pick",cost:"About $30 · one copy covers both",plat:"PC, PlayStation, Xbox, Switch",
+ s:"Built from the ground up for exactly two people. Cannot be played alone.",
+ l:"The Friend's Pass means only one of you buys it and the other downloads a free client. Every chapter throws out its mechanics and starts fresh, so a less experienced player never falls hopelessly behind.",
+ note:"Approaching 27 million copies sold as of January 2026 — the best-selling couples co-op game by a wide margin.",warn:""},
+{n:"Split Fiction",c:"play",t:"evening",flag:"",cost:"One copy · Friend's Pass",plat:"PC, PS5, Xbox Series",
+ s:"The 2025 follow-up from the same studio, with cross-play.",
+ l:"Same one-copy model, branching paths, and the first Hazelight game where you don't need matching platforms.",
+ note:"The natural next thing once you've finished It Takes Two.",warn:""},
+{n:"Stardew Valley",c:"play",t:"evening",flag:"Most sustained",cost:"About $15",plat:"Everything, cross-platform online",
+ s:"A shared farm with no fail state and no reflexes required.",
+ l:"One of you hosts, both of you build the same place over months. It forgives a two-week disappearance completely.",
+ note:"Named in 18.3% of logged sessions in the 2025 diary study of real long-distance couples — the single most-played game among people actually doing this.",warn:""},
+{n:"Sky: Children of the Light",c:"play",t:30,flag:"Free",cost:"Free · cosmetics only",plat:"iOS, Android, PC, Switch, PlayStation",
+ s:"Cozy, wordless, no combat, cross-platform.",
+ l:"You hold hands and fly around lighting candles. There is nothing to lose and nothing to grind.",
+ note:"The best zero-cost anchor on the board, and it works with one of you on a phone and the other on a console.",warn:""},
+{n:"PEAK",c:"play",t:30,flag:"",cost:"About $8",plat:"PC",
+ s:"Co-op climbing with a new mountain every day and proximity voice.",
+ l:"Five-minute learning curve, hilarious failure states, and a session fits in half an hour.",
+ note:"Sold 10 million copies within two months of its June 2025 launch. Cheap and genuinely funny.",warn:""},
+{n:"Keep Talking and Nobody Explodes",c:"play",t:30,flag:"",cost:"One copy · manual is free",plat:"Almost everything",
+ s:"One of you has the bomb, the other has the manual. Neither can see the other's screen.",
+ l:"The design assumes you're in different places looking at different things — which is your actual situation.",
+ note:"Only one of you buys it. The defusal manual is a free PDF anyone can open.",warn:""},
+{n:"We Were Here",c:"play",t:30,flag:"Free entries",cost:"First games free",plat:"PC, PlayStation, Xbox",
+ s:"Separate rooms, voice only, one puzzle between you.",
+ l:"Neither of you can see what the other sees, so the entire game is describing things accurately under pressure.",
+ note:"Start with the free entries before paying for anything later in the series.",warn:""},
+{n:"Terraria",c:"play",t:"evening",flag:"",cost:"About $10",plat:"Cross-platform",
+ s:"Deep 2D sandbox co-op if Minecraft has gone stale.",
+ l:"Same build-and-explore loop you already like, with more structured progression and boss fights to aim at.",
+ note:"Cheap, enormous, and frequently on sale.",warn:""},
+{n:"Portal 2 co-op",c:"play",t:"evening",flag:"",cost:"About $10 · often less",plat:"PC, PlayStation, Xbox",
+ s:"A separate co-op campaign, not a mode bolted onto the main game.",
+ l:"Puzzles that genuinely cannot be brute-forced alone, wrapped in fifteen-year-old jokes that still land.",
+ note:"One of you can own it and invite the other through Steam.",
+ warn:"Not on Switch."},
+{n:"Unravel Two",c:"play",t:30,flag:"",cost:"Low, often on sale",plat:"PC, PlayStation, Xbox, Switch",
+ s:"The gentlest possible introduction for a partner who doesn't game.",
+ l:"Short, forgiving, and beautiful. Nobody gets stuck long enough to get frustrated.",
+ note:"Works remotely on PC through Steam Remote Play Together.",warn:""},
+{n:"Overcooked! All You Can Eat",c:"play",t:30,flag:"",cost:"Often $10–20 on sale",plat:"Cross-play",
+ s:"Chaotic kitchen co-op. Very funny, up to a point.",
+ l:"Short rounds, instant comedy, and a real test of whether you can give each other instructions calmly.",
+ note:"",
+ warn:"This one genuinely causes arguments. If that's a risk for you, play Stardew instead — the review sections are full of couples who found out the hard way."},
+{n:"Haven",c:"play",t:"evening",flag:"",cost:"Mid-range, often on sale",plat:"PC, PlayStation, Xbox, Switch",
+ s:"A narrative co-op game built around a couple.",
+ l:"Relaxed exploration with a story that's actually about a relationship rather than incidentally featuring one.",
+ note:"Lower intensity than anything else in this section.",warn:""},
+{n:"Minecraft, next level",c:"play",t:"evening",flag:"You own this",cost:"Free · Realms about $8/mo",plat:"Bedrock cross-play everywhere",
+ s:"You already play. The upgrade is giving yourselves a goal.",
+ l:"Three directions: pick a themed shared build — your future apartment, a real place you both know, a whole city. Or start a Realm so the world is always on and either of you can drop in alone. Or add a modpack so there's a progression ladder to climb together.",
+ note:"The research point behind this: what sustains couples' play is a shared goal, not the game itself. Freeform survival runs out of goal.",warn:""},
+{n:"Roblox date maps",c:"play",t:30,flag:"Free",cost:"Free",plat:"Everything",
+ s:"There's a whole date-map scene you may not have found yet.",
+ l:"Brookhaven RP for roleplaying a shared life, Adopt Me! for building a home together, Grow a Garden for a slow shared project, two-player obbies when you want a challenge, and purpose-built alphabet-date and aquarium-date maps.",
+ note:"Grow a Garden hit a billion visits in its first 33 days and set an all-time concurrent-player record in 2025. Brookhaven has passed 78 billion visits.",warn:""},
+{n:"Jackbox Party Pack",c:"play",t:"evening",flag:"",cost:"About $25 per pack · one copy",plat:"Host on PC or console, join by phone",
+ s:"Screen share it over Discord and join at jackbox.tv.",
+ l:"Only one of you buys a pack. The other plays entirely from a phone browser.",
+ note:"Two-player picks: Wheel of Enormous Proportions, Guesspionage, Blather 'Round, Word Spud, Quixort's co-op mode, Bomb Corp, Dodo Re Mi, Timejinx.",
+ warn:"Skip Drawful and Tee K.O. with only two people — the voting games need a crowd to work."},
+
+{n:"skribbl.io",c:"browser",t:30,flag:"",cost:"Free",plat:"Any browser",
+ s:"Draw badly, guess fast. Ready in about ten seconds.",
+ l:"Make a private room and load the custom word list with inside jokes, places you've been, and people you both know. That's what turns it from generic to yours.",
+ note:"",
+ warn:"A bit thin with only two players — you're just alternating. Good for twenty minutes, not two hours."},
+{n:"Gartic Phone",c:"browser",t:30,flag:"",cost:"Free",plat:"Any browser",
+ s:"Telephone, but the messages are drawings. The reveal is the payoff.",
+ l:"Best with a crowd, but salvageable for two: raise the round count in settings, or switch to Score or Animation mode.",
+ note:"Worth keeping in your back pocket for when friends are around.",
+ warn:"With two people the chain is short and the ending arrives fast."},
+{n:"Jigsaw Explorer",c:"browser",t:30,flag:"Quietly great",cost:"Free",plat:"Any browser",
+ s:"A collaborative jigsaw that's genuinely better with exactly two.",
+ l:"You both drag pieces on the same board while talking about something else entirely. No winner, no pressure, no losing.",
+ note:"Upload your own photo and it stops being a puzzle and starts being a thing about you.",warn:""},
+{n:"PlayingCards.io",c:"browser",t:30,flag:"",cost:"Free",plat:"Any browser",
+ s:"A blank virtual table. Bring any card game you know.",
+ l:"Custom decks, drag-and-drop pieces, and no rules enforcement — which means it plays anything.",
+ note:"The right tool if you already have a two-player card game you love.",warn:""},
+{n:"Codenames Online",c:"browser",t:30,flag:"",cost:"Free",plat:"Any browser",
+ s:"Use the two-player co-op mode, not the standard game.",
+ l:"Duet-style play turns it from a team game into a puzzle the two of you solve together.",
+ note:"",
+ warn:"The classic four-player version does not work with two. Pick the right mode or it falls flat."},
+{n:"GeoGuessr",c:"browser",t:5,flag:"",cost:"Free tier is thin · about $4/mo",plat:"Browser, Steam",
+ s:"Guess where in the world you are. Compare scores.",
+ l:"The free web tier is now one daily challenge. The Steam edition is the loophole — free unlimited Quickplay and Team Duels, plus the daily.",
+ note:"Free alternatives worth trying: Geotastic, City Guesser, EarthGuessr.",
+ warn:"Free unlimited web play ended in February 2024. Older articles are wrong about this."},
+{n:"Doodle Duel & friends",c:"browser",t:30,flag:"",cost:"Free",plat:"Any browser",
+ s:"skribbl alternatives where you both draw at the same time.",
+ l:"Doodle Duel has everyone draw simultaneously and lets an AI judge, which removes the waiting-your-turn problem that makes two-player drawing games sag.",
+ note:"Drawasaurus, Drawize and Gartic.io fill the same slot with slightly different rules.",warn:""},
+
+{n:"Board Game Arena",c:"async",t:"async",flag:"Best off-schedule",cost:"Free · Premium optional",plat:"Any browser",
+ s:"800+ board games with a proper turn-based mode.",
+ l:"Set moves per day and take your turn whenever. A game can quietly run for a week across two different schedules.",
+ note:"Two-player picks: 7 Wonders Duel for something quick, Castles of Burgundy or Through the Ages if you want a game that lasts a fortnight. 98% of turn-based games there reach a real ending.",warn:""},
+{n:"Correspondence chess",c:"async",t:"async",flag:"",cost:"Free",plat:"Lichess or Chess.com",
+ s:"One move whenever you think of each other.",
+ l:"Daily time controls mean a game unfolds over weeks. Lichess is entirely free and open source with no upsell.",
+ note:"Also the lowest-maintenance possible way to say hello.",warn:""},
+{n:"Marco Polo",c:"async",t:"async",flag:"",cost:"Free tier works",plat:"iOS, Android",
+ s:"A video walkie-talkie. Record now, they watch later.",
+ l:"You get face and voice without either of you having to be free at the same moment.",
+ note:"People consistently report this removes the 'is now a bad time?' friction that makes scheduled calls feel like work.",warn:""},
+{n:"Words With Friends",c:"async",t:"async",flag:"",cost:"Free",plat:"iOS, Android",
+ s:"The original take-your-turn-whenever game.",
+ l:"Two minutes a move, no coordination required, runs indefinitely in the background.",note:"",warn:""},
+{n:"The one-line story",c:"async",t:"async",flag:"",cost:"Free",plat:"A shared doc",
+ s:"One document. One line each. No deleting the other person's line.",
+ l:"It builds up over weeks into something genuinely strange and entirely yours.",
+ note:"Read the whole thing aloud on a call when it's long enough.",warn:""},
+{n:"Daily puzzle race",c:"async",t:5,flag:"",cost:"Free",plat:"Anywhere",
+ s:"Wordle, Connections, the daily chess puzzle. Play apart, compare after.",
+ l:"Takes ninety seconds and gives you something concrete to open a conversation with.",
+ note:"Keep a running score if you're both competitive. Loser plans the next date.",warn:""},
+{n:"Spotify Blend",c:"async",t:"async",flag:"",cost:"Free",plat:"Spotify",
+ s:"A playlist that updates itself from both of your listening.",
+ l:"Add songs whenever. It becomes a soundtrack of a specific stretch of time you can replay later.",note:"",warn:""},
+{n:"Voice notes",c:"async",t:5,flag:"",cost:"Free",plat:"Any messaging app",
+ s:"The low-tech Marco Polo. Underrated.",
+ l:"Hearing a voice does something texting doesn't, and it costs you thirty seconds while walking to class.",note:"",warn:""},
+
+{n:"Locket",c:"tools",t:5,flag:"Start here",cost:"Free",plat:"iOS, Android",
+ s:"Their latest photo, on your home screen, no app to open.",
+ l:"The highest return for the least effort of anything on this board. You see them without deciding to.",
+ note:"Both of you have to install it for it to mean anything.",warn:""},
+{n:"Cupla",c:"tools",t:5,flag:"",cost:"Free core · about $5/mo",plat:"iOS, Android",
+ s:"A shared calendar built specifically for two people.",
+ l:"Handles time zones, countdowns and shared to-dos without the corporate feel of a work calendar.",
+ note:"Worth setting up before class schedules start colliding, not after.",warn:""},
+{n:"TimeTree",c:"tools",t:5,flag:"",cost:"Free",plat:"iOS, Android, web",
+ s:"The free shared-calendar alternative.",
+ l:"Less couple-branded, does the same job, costs nothing.",note:"",warn:""},
+{n:"Paired",c:"tools",t:5,flag:"",cost:"Free tier · subscription",plat:"iOS, Android",
+ s:"A daily question when neither of you can think of anything to say.",
+ l:"Prompts and quizzes designed to get past 'how was your day' without it feeling like homework.",
+ note:"If you want one connection app, make it this one — then stop.",warn:""},
+{n:"Between",c:"tools",t:5,flag:"",cost:"Free core",plat:"iOS, Android",
+ s:"A private timeline for just the two of you.",
+ l:"Photos and messages in a shared space that isn't also full of everyone else.",
+ note:"Running since 2012, which in this category counts for a lot.",warn:""},
+{n:"Slowly",c:"tools",t:"async",flag:"",cost:"Free",plat:"iOS, Android",
+ s:"Letters that take real time to arrive, based on real distance.",
+ l:"Artificially slowing things down makes you write differently. That's the whole idea.",
+ note:"A nice counterweight to a relationship otherwise made of instant messages.",warn:""},
+{n:"TouchNote",c:"tools",t:5,flag:"",cost:"A few dollars per card",plat:"iOS, Android",
+ s:"Mails an actual postcard made from your photo.",
+ l:"Something physical arriving in a mailbox lands differently to anything on a screen.",
+ note:"Cheap enough to do monthly, expensive enough that it means something.",warn:""},
+
+{n:"Your invitation ritual",c:"ritual",t:"evening",flag:"Already yours",cost:"Free",plat:"A text message",
+ s:"You already have the best format on this board. Port it.",
+ l:"Keep the whole structure — the dramatic greeting, the Occasion / When / Where / Attire block, the numbered rules of engagement, the four response options where only one is correct. It survives the distance intact.",
+ note:"Where becomes a Discord server or a skribbl room. Attire becomes something you can actually enforce on camera. Everything else stays exactly as it is.",warn:""},
+{n:"Alphabet dating, virtual",c:"ritual",t:"evening",flag:"",cost:"Varies",plat:"Anywhere",
+ s:"Twenty-six dates. One letter each. No decisions left to make.",
+ l:"A is an aquarium livestream, B is baking the same thing, C is a cocktail-making night. The constraint is what makes it work — you never spend forty minutes deciding.",
+ note:"Roblox even has purpose-built alphabet-date maps if you want to do it in-game.",warn:""},
+{n:"Same-recipe cook-off",c:"ritual",t:"evening",flag:"",cost:"Groceries",plat:"A propped-up phone",
+ s:"Same shopping list, two kitchens, one call.",
+ l:"Cook at the same time on camera, then actually eat together at the end. It fills a whole evening without either of you having to generate conversation.",
+ note:"Score it out of ten — looks, honest taste review, and how badly the kitchen suffered.",warn:""},
+{n:"Body doubling",c:"ritual",t:30,flag:"The research pick",cost:"Free",plat:"Any call",
+ s:"Leave a call running while you both study. Say nothing.",
+ l:"No performance, no agenda. You're just in the same room in the only way currently available.",
+ note:"In the 2025 diary study, 92.9% of sessions were valued for exactly this — presence without doing anything specific. It beat every more elaborate idea.",warn:""},
+{n:"Two-person book club",c:"ritual",t:"async",flag:"",cost:"Library card",plat:"Anywhere",
+ s:"Same book, own pace, one conversation a week about it.",
+ l:"Or read aloud to each other on a call, taking turns per session — slower, and better.",note:"",warn:""},
+{n:"The future map",c:"ritual",t:30,flag:"",cost:"Free",plat:"Google My Maps",
+ s:"One shared map. One pin each per week.",
+ l:"Every pin needs a note saying what you'd actually do there — not 'good food' but the specific thing you'd argue about.",
+ note:"It turns vague future talk into an object you can both open. Add places you've already been in a second colour.",warn:""},
+{n:"Time capsule folder",c:"ritual",t:"async",flag:"",cost:"Free",plat:"Any cloud folder",
+ s:"A shared folder dated to your next visit. Neither of you opens it.",
+ l:"Voice notes, screenshots, bad drawings, links you never explained. One item a week minimum.",
+ note:"Open it together on a call, not separately. Reading them out is the entire point.",warn:""},
+{n:"Recreate the photo",c:"ritual",t:30,flag:"",cost:"Free",plat:"Two phone cameras",
+ s:"Each of you recreates your own half of an old picture.",
+ l:"Then the harder version: each of you recreates the other person's half. Score it honestly for accuracy and commitment.",
+ note:"Do one a month and the sequence becomes an accidental record of the whole stretch apart.",warn:""},
+{n:"Street view walk",c:"ritual",t:30,flag:"",cost:"Free",plat:"Any browser",
+ s:"Pick a city neither of you has been to and walk it together.",
+ l:"Screen share Google Street View or Arts & Culture and narrate. Argue about which restaurant you'd pick.",
+ note:"Pairs well with the future map — anywhere you enjoy, drop a pin.",warn:""},
+{n:"Same workout",c:"ritual",t:30,flag:"",cost:"Free",plat:"YouTube on a call",
+ s:"Same video, same time, both suffering.",
+ l:"Turns a thing you'd do alone anyway into a thing you did together, at no extra cost in time.",
+ note:"A step or streak competition works the same way if a live call is too much.",warn:""},
+{n:"Duolingo league",c:"ritual",t:5,flag:"",cost:"Free",plat:"iOS, Android",
+ s:"Learn a language and compete on the leaderboard.",
+ l:"Five minutes a day, a visible scoreboard, and something to talk about that isn't logistics.",
+ note:"Pick a language for somewhere on your future map.",warn:""}
+];
+
+const grid=document.getElementById("grid"),count=document.getElementById("count"),q=document.getElementById("q");
+let ft="all",fc="all";
+
+function render(){
+  const term=q.value.trim().toLowerCase();
+  const list=CARDS.filter(x=>{
+    if(ft!=="all"&&String(x.t)!==String(ft))return false;
+    if(fc!=="all"&&x.c!==fc)return false;
+    if(term&&!(x.n+" "+x.s+" "+x.l+" "+x.note+" "+KIND[x.c]).toLowerCase().includes(term))return false;
+    return true;
+  });
+  grid.innerHTML="";
+  if(!list.length){
+    grid.innerHTML='<p class="empty">Nothing on the board matches that. Try a wider time slot or clear the search.</p>';
+    count.textContent="0 things fit";return;
+  }
+  list.forEach((x,i)=>{
+    const b=document.createElement("button");
+    b.className="card";b.type="button";
+    b.innerHTML=
+      '<span class="bar" style="background:'+INK[x.t]+'"></span>'+
+      '<span class="body">'+
+        '<span class="kicker">'+KIND[x.c]+'</span>'+
+        '<h3>'+x.n+'</h3>'+
+        (x.flag?'<span class="flag">'+x.flag+'</span>':'')+
+        '<p>'+x.s+'</p>'+
+        '<span class="meta">'+x.cost+'</span>'+
+      '</span>';
+    b.addEventListener("click",()=>open(x));
+    grid.appendChild(b);
+  });
+  count.textContent=list.length+(list.length===1?" thing fits":" things fit")+
+    (ft==="all"?" right now":" · "+TIMEL[ft].toLowerCase());
+}
+
+const dg=document.getElementById("dg");
+function open(x){
+  document.getElementById("dgBar").style.background=INK[x.t];
+  document.getElementById("dgKick").textContent=KIND[x.c];
+  document.getElementById("dgName").textContent=x.n;
+  document.getElementById("dgLede").textContent=x.l;
+  const note=document.getElementById("dgNote");
+  note.textContent=x.note;note.style.display=x.note?"block":"none";
+  const warn=document.getElementById("dgWarn");
+  warn.textContent=x.warn;warn.style.display=x.warn?"block":"none";
+  document.getElementById("dgCost").textContent=x.cost;
+  document.getElementById("dgPlat").textContent=x.plat;
+  document.getElementById("dgTime").textContent=TIMEL[x.t];
+  dg.showModal();
+}
+document.getElementById("dgClose").addEventListener("click",()=>dg.close());
+dg.addEventListener("click",e=>{if(e.target===dg)dg.close();});
+
+document.getElementById("dial").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  ft=b.dataset.t;
+  [...e.currentTarget.querySelectorAll("button")].forEach(x=>x.setAttribute("aria-pressed",x===b));
+  render();
+});
+document.getElementById("chips").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  fc=b.dataset.c;
+  [...e.currentTarget.querySelectorAll("button")].forEach(x=>x.setAttribute("aria-pressed",x===b));
+  render();
+});
+q.addEventListener("input",render);
+document.getElementById("lucky").addEventListener("click",()=>{
+  const pool=CARDS.filter(x=>(ft==="all"||String(x.t)===String(ft))&&(fc==="all"||x.c===fc));
+  if(pool.length)open(pool[Math.floor(Math.random()*pool.length)]);
+});
+render();
+</script>
+</body>
+</html>
